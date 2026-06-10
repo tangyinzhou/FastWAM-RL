@@ -1,0 +1,49 @@
+# @package _global_
+
+defaults:
+  - override /data: robotwin_selected_aux
+  - override /model: fastwam
+  - _self_
+
+# dataloading
+batch_size: 16
+num_workers: 8
+
+model:
+  mot_checkpoint_mixed_attn: false
+  aux_head:
+    enabled: true
+    train_only: false
+    num_layers: 2
+    num_heads: 8
+    ffn_dim: 16384
+    dropout: 0.1
+    threshold_is_fine: 0.5
+    threshold_is_subtask_first_frame: 0.5
+    lambda_is_fine: 0.05
+    lambda_is_subtask_first_frame: 0.02
+    auto_pos_weight_is_subtask_first_frame: true
+    auto_pos_weight_min: 1.0
+    auto_pos_weight_max: 20.0
+  loss:
+    lambda_video: 1.0
+    lambda_action: 1.0
+
+# scheduler
+lr_scheduler_type: "cosine"
+learning_rate: 1e-4
+lr_warmup_ratio: 0.05
+num_epochs: 5
+max_steps: null
+log_every: 10
+save_every: 2500
+eval_every: 500
+eval_mode: random_single
+
+# training
+gradient_accumulation_steps: 1
+weight_decay: 1e-2
+resume: null
+train_aux_head_only: false
+train_aux_head_with_backbone: true
+train_full_model: false

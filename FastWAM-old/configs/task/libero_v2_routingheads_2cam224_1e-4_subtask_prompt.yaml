@@ -1,0 +1,65 @@
+# @package _global_
+
+defaults:
+  - override /data: libero_v2_2cam
+  - override /model: fastwam
+  - _self_
+
+batch_size: 16
+num_workers: 8
+
+model:
+  mot_checkpoint_mixed_attn: false
+  aux_head:
+    enabled: false
+  routing_heads:
+    enabled: true
+    train_only: true
+    use_for_inference: false
+    text_reasoning_head_num_classes: 2
+    video_reasoning_head_num_classes: 2
+    text_reasoning_head_label_key: routing.text_reasoning
+    video_reasoning_head_label_key: routing.video_reasoning
+    lambda_text_reasoning_head: 1.0
+    lambda_video_reasoning_head: 1.0
+    pooling: first_frame_mean
+    mlp_hidden_dim: null
+    dropout: 0.1
+    default_mode: action_only
+    mode_map: {}
+
+lr_scheduler_type: "cosine"
+learning_rate: 1e-4
+lr_warmup_ratio: 0.05
+num_epochs: 10
+max_steps: null
+log_every: 10
+save_every: 2000
+eval_every: 200
+eval_mode: fixed_subset
+eval_subset_size: 64
+eval_subset_seed: 20260522
+
+gradient_accumulation_steps: 1
+weight_decay: 1e-2
+train_routing_head_only: true
+train_aux_head_only: false
+train_aux_head_with_backbone: false
+train_full_model: false
+resume: null
+
+data:
+  train:
+    use_reasoning_heads: true
+    text_reasoning_source_key: annotation.is_subtask_first_frame
+    video_reasoning_source_key: annotation.is_fine
+    text_embedding_cache_dir: ./data/text_embeds_cache/libero_10_v2_pin_lerobot_512_20av1
+    prompt_template: "A video recorded from a robot's point of view executing the following instruction: {task}. The current subtask is {subtask}."
+    prompt_subtask_key: annotation.current_subtask
+    prompt_require_subtask: true
+
+EVALUATION:
+  prompt_template: "A video recorded from a robot's point of view executing the following instruction: {task}. The current subtask is {subtask}."
+  prompt_require_subtask: true
+  current_subtask: null
+

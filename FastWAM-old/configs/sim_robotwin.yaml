@@ -1,0 +1,71 @@
+# @package _global_
+
+defaults:
+  - train
+  - override /task: robotwin_uncond_3cam_384_1e-4
+  - _self_
+
+ckpt: null
+gpu_id: 0
+
+model:
+  load_text_encoder: true
+  skip_dit_load_from_pretrain: true
+  action_dit_pretrained_path: null
+
+EVALUATION:
+  robotwin_root: /ML-vePFS/protected/tangyinzhou/RoboTwin
+  policy_name: fastwam_policy
+  task_name: null
+  task_config: demo_randomized
+  instruction_type: unseen
+  eval_num_episodes: 100
+  output_dir: ./evaluate_results/robotwin/${hydra:runtime.choices.task}/${now:%Y%m%d_%H%M%S}
+
+  # Action inference
+  action_horizon: null
+  replan_steps: 24
+  num_inference_steps: ${eval_num_inference_steps}
+  sigma_shift: null
+  text_cfg_scale: 1.0
+  negative_prompt: ""
+  rand_device: cpu
+  tiled: false
+  timing_enabled: false
+  skip_get_obs_within_replan: true
+  # Run infer_action + infer_joint on every replan chunk and log action diff.
+  compare_joint_action_diff: false
+  # Alias of compare_joint_action_diff for compatibility.
+  compare_action_diff_each_chunk: false
+  # Which branch action to execute when compare mode is enabled: joint | action_only.
+  execute_action_from: joint
+  # Print per-step max_abs/l2 diff in logs when compare mode is enabled.
+  log_action_diff_per_step: false
+  # Save executed action sequence per episode to analysis json.
+  record_policy_actions: false
+  # If true, save one video frame for every simulator sub-step (denser but slower/larger files).
+  # Default false keeps current behavior (sparser frames around policy steps).
+  eval_video_save_every_sim_step: false
+  # Optional eval step limit override. null means using RoboTwin task_config/_eval_step_limit.yml.
+  step_lim_override: null
+  # --- Per-episode interleaved comparison ---
+  # When true, each episode runs joint then action_only (same seed) before moving to the next.
+  # joint results go to output_dir; action_only results go to action_only_output_dir.
+  interleave_joint_action: false
+  action_only_output_dir: null
+
+  # Runtime inputs
+  dataset_stats_path: null
+  device: cuda
+
+MULTIRUN:
+  enabled: false
+  num_gpus: 8
+  max_tasks_per_gpu: 2
+
+hydra:
+  job:
+    chdir: false
+  run:
+    dir: .
+  output_subdir: null

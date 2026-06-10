@@ -1,0 +1,138 @@
+# @package _global_
+
+defaults:
+  - train
+  - override /task: libero_uncond_2cam224_1e-4
+  - _self_
+
+ckpt: null
+gpu_id: 0
+
+model:
+  load_text_encoder: true
+  skip_dit_load_from_pretrain: true
+  action_dit_pretrained_path: null
+
+EVALUATION:
+  task_suite_name: libero_spatial
+  task_id: 0
+  num_trials: 50
+  output_dir: ./evaluate_results/libero/${hydra:runtime.choices.task}/${now:%Y%m%d_%H%M%S}
+
+  # Runtime behavior
+  env_num: 1
+  num_steps_wait: 30
+  max_steps: null
+  replan_steps: 10
+  video_fps: 24
+  prediction_video_fps: 8
+  dual_action_chunk_video_fps: 2
+  binarize_gripper: true
+  # Extra eval-only ablation: flip the final gripper action sign after the default LIBERO conversion.
+  flip_gripper_action: false
+  use_action_ensembler: false
+  visualize_future_video: false
+  # Alternate infer_joint vs infer_action across replans (faster than joint every chunk).
+  # Enabled when visualize_future_video=true or alternate_joint_infer=true.
+  alternate_joint_infer: false
+  # Shorthand period: stride=1 => joint every replan; stride=2 => 1 joint + 1 action-only, repeating.
+  visualize_future_video_stride: 1
+  # Explicit pattern (overrides stride when both set): e.g. joint_infer_chunks=1, action_only_infer_chunks=1.
+  joint_infer_chunks: null
+  action_only_infer_chunks: null
+  # Every replan: run infer_joint AND infer_action (same seed), log action diff (requires `seed=...`).
+  # Alias: compare_action_diff_each_chunk (same behavior).
+  compare_joint_action_diff: false
+  compare_action_diff_each_chunk: false
+  # If true, each replan also shadow-executes the non-selected branch from the same env snapshot
+  # and saves both branch chunk rollout videos.
+  execute_both_actions_each_chunk: false
+  # Also save per-step side-by-side images with diff in filename. Requires execute_both_actions_each_chunk=true.
+  save_dual_action_chunk_images: false
+  # Save executed policy action sequence for each trial into results json.
+  record_policy_actions: false
+  # Only save images around steps where max_abs diff >= threshold. null = save all steps.
+  dual_image_diff_threshold: null
+  # Number of context frames before/after the triggered step to also save (default 2 => 5 frames total).
+  dual_image_context_frames: 2
+  # Print per-step joint/action-only action diff in logs. Auto-enabled when execute_both_actions_each_chunk=true.
+  log_action_diff_per_step: false
+  # Which action is executed in sim when comparing: joint | action_only | schedule (follow stride/chunks).
+  execute_action_from: null
+  # If true: run aux heads before each chunk; print aux_first and route by aux_fine:
+  # aux_fine=1 -> infer_joint, aux_fine=0 -> infer_action.
+  use_aux_head_routing: false
+
+  # Action inference
+  action_horizon: null
+  num_inference_steps: ${eval_num_inference_steps}
+  sigma_shift: null
+  text_cfg_scale: 1.0
+  # Text conditioning mode for inference:
+  # - full: always use task text prompt
+  # - none: always disable text prompt
+  # - first_steps: only use text prompt for the first `text_condition_first_steps` policy steps
+  # - step_ranges: only use text prompt when step is in `text_condition_step_ranges`
+  text_condition_mode: full
+  # Effective only when text_condition_mode=first_steps
+  text_condition_first_steps: 0
+  # Effective only when text_condition_mode=step_ranges.
+  # Format examples: "0-31,64-95,120" or [0-31,64-95,120]
+  text_condition_step_ranges: ""
+  negative_prompt: ""
+  rand_device: cpu
+  tiled: false
+
+  # Override the natural-language task description fed to the model while keeping
+  # the underlying LIBERO environment / initial states unchanged. Useful for
+  # zero-shot generalization tests (e.g. swap left/right in the instruction).
+  # null  -> use task.language as-is.
+  task_description_override: null
+  # Optional policy-frame schedule for task prompt, e.g. "0:first task||120:second task".
+  # Frames are counted after num_steps_wait; this only changes model/VLM prompt text, not the LIBERO env.
+  task_description_frame_schedule: null
+
+  # Optional external inputs
+  dataset_stats_path: null
+  device: cuda
+  # VLM subtask routing before each replan chunk (default disabled).
+  enable_vlm_subtask_routing: false
+  vlm_base_url: "http://127.0.0.1:8000/v1"
+  vlm_model_name: "/ML-vePFS/protected/tangyinzhou/FastWAM/checkpoints/Qwen/Qwen3.5-0.8B"
+  vlm_api_key: ""
+  vlm_timeout_s: 30.0
+  vlm_temperature: 0.0
+  vlm_max_tokens: 128
+  vlm_max_retries: 5
+  vlm_retry_sleep_s: 1.0
+  vlm_image_max_side: 384
+  vlm_prompt_template: "You are a robot subtask selector. Return strictly JSON: {\"subtask_id\": <integer>}."
+  vlm_candidate_dataset_dir: null
+  # If set, use the N-th subtask candidate from libero10_planning.jsonl for every replan.
+  fixed_subtask_id: null
+  # Optional policy-frame schedule, e.g. "0:0,80:1,160:2".
+  # Frames are counted after num_steps_wait; the latest frame <= current replan frame is used.
+  subtask_frame_schedule: null
+  # Optional command-line subtask candidate override for zero-shot tasks not present in libero10_planning.jsonl.
+  # String format uses `|` or `||` separators, e.g. "move to soup|grasp soup|move soup to basket".
+  subtask_candidates_override: null
+  # Cached text embedding filename suffix used by precompute_text_embeds.py.
+  text_cache_suffix: wan22ti2v5b
+
+MULTIRUN:
+  create_only: false
+  task_file: null
+  task_suite_names:
+    - libero_10
+    - libero_goal
+    - libero_spatial
+    - libero_object
+  num_gpus: 8
+  max_tasks_per_gpu: 2
+
+hydra:
+  job:
+    chdir: false
+  run:
+    dir: .
+  output_subdir: null
