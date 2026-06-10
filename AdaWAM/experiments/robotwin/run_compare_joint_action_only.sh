@@ -25,11 +25,11 @@ SEED="${SEED:-42}"
 GPU_ID="${GPU_ID:-0}"
 STEP_LIM_OVERRIDE="${STEP_LIM_OVERRIDE:-700}"
 # 本次对比的根目录；joint_only / action_only / analysis 子目录将建在此处
-RUN_ROOT="${RUN_ROOT:-/ML-vePFS/protected/tangyinzhou/FastWAM/runs/compare_$(date +%Y%m%d)_${TASK_NAME}}"
+RUN_ROOT="${RUN_ROOT:-/workspace/tangyinzhou/FastWAM-RL/AdaWAM/runs/compare_$(date +%Y%m%d)_${TASK_NAME}}"
 
 # DiffSynth 本地模型路径（避免 modelscope 锁）
 export DIFFSYNTH_SKIP_DOWNLOAD="${DIFFSYNTH_SKIP_DOWNLOAD:-true}"
-export DIFFSYNTH_MODEL_BASE_PATH="${DIFFSYNTH_MODEL_BASE_PATH:-/ML-vePFS/protected/tangyinzhou/FastWAM/checkpoints}"
+export DIFFSYNTH_MODEL_BASE_PATH="${DIFFSYNTH_MODEL_BASE_PATH:-/workspace/tangyinzhou/FastWAM-RL/AdaWAM/checkpoints}"
 
 # ==============================================================
 # 路径推导（一般不需要改）

@@ -22,5 +22,7 @@ checkpoints/
 FastWAM/checkpoints/
 FastWAM/data/
 FastWAM/evaluate_results/
+AdaWAM/checkpoints/
+AdaWAM/data/
 AdaWAM/runs/
 AdaWAM/data/

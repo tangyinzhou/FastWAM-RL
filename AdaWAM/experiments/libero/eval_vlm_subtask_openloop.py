@@ -37,7 +37,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--model-name",
         type=str,
-        default="/ML-vePFS/protected/tangyinzhou/FastWAM/checkpoints/Qwen/Qwen3.5-0.8B",
+        default="/workspace/tangyinzhou/FastWAM-RL/AdaWAM/checkpoints/Qwen/Qwen3.5-0.8B",
     )
     parser.add_argument("--api-key", type=str, default="")
     parser.add_argument("--max-samples", type=int, default=2)

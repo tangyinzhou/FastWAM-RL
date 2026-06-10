@@ -14,7 +14,7 @@
 ## 关键报错
 
 ```text
-FileNotFoundError: Task list file not found: /ML-vePFS/protected/tangyinzhou/FastWAM/third_party/RoboTwin/task_config/_eval_step_limit.yml
+FileNotFoundError: Task list file not found: /workspace/tangyinzhou/FastWAM-RL/AdaWAM/third_party/RoboTwin/task_config/_eval_step_limit.yml
 ```
 
 调用链（节选）：

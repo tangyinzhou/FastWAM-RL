@@ -13,7 +13,7 @@ else
   LAUNCH_PREFIX=(python)
 fi
 
-export PATH="/ML-vePFS/protected/tangyinzhou/envs/fastwam/bin:$PATH"
+export PATH="/workspace/tangyinzhou/FastWAM-RL/envs/fastwam/bin:$PATH"
 
 DATASET_DIR="${ROBOTWIN_DATASET_DIR:-./data/robotwin2.0_selected}"
 TEXT_CACHE_DIR="${ROBOTWIN_TEXT_CACHE_DIR:-./data/text_embeds_cache/robotwin2.0_selected_subtask}"

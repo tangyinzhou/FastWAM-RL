@@ -521,7 +521,7 @@ python experiments/libero/make_joint_action_diff_video.py \
 LIBERO（指定 3 条）：
 
 ```bash
-/ML-vePFS/protected/tangyinzhou/envs/fastwam/bin/python \
+/workspace/tangyinzhou/FastWAM-RL/envs/fastwam/bin/python \
 experiments/libero/plot_libero_joint_speed_vs_video.py \
   --dataset-dir data/libero_mujoco3.3.2/libero_10_no_noops_lerobot \
   --episode-indices 0 193 387 \
@@ -531,7 +531,7 @@ experiments/libero/plot_libero_joint_speed_vs_video.py \
 RobotWin（抽样 3 条）：
 
 ```bash
-/ML-vePFS/protected/tangyinzhou/envs/fastwam/bin/python \
+/workspace/tangyinzhou/FastWAM-RL/envs/fastwam/bin/python \
 experiments/libero/plot_libero_joint_speed_vs_video.py \
   --dataset-dir data/robotwin2.0/robotwin2.0 \
   --num-episodes 3 \

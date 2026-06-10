@@ -3,7 +3,7 @@ set -euo pipefail
 
 NPROC_PER_NODE="${1:?Usage: bash scripts/train_libero_10_v2_pin_512_20av1.sh <nproc_per_node> [hydra_overrides...]}"
 shift
-export PATH="/ML-vePFS/protected/tangyinzhou/envs/fastwam/bin:$PATH"
+export PATH="/workspace/tangyinzhou/FastWAM-RL/envs/fastwam/bin:$PATH"
 # New LIBERO dataset (override via env if needed).
 DATASET_DIR="${LIBERO_DATASET_DIR:-./data/libero_10_v2_pin_lerobot_512_20av1}"
 TEXT_CACHE_DIR="${LIBERO_TEXT_CACHE_DIR:-./data/text_embeds_cache/libero_10_v2_pin_lerobot_512_20av1}"

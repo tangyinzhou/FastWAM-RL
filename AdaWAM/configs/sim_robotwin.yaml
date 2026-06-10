@@ -14,7 +14,7 @@ model:
   action_dit_pretrained_path: null
 
 EVALUATION:
-  robotwin_root: /ML-vePFS/protected/tangyinzhou/RoboTwin
+  robotwin_root: /workspace/tangyinzhou/FastWAM-RL/RoboTwin
   policy_name: fastwam_policy
   task_name: null
   task_config: demo_randomized

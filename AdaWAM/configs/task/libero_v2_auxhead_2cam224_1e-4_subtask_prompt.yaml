@@ -33,7 +33,7 @@ eval_mode: full
 
 gradient_accumulation_steps: 1
 weight_decay: 1e-2
-resume: /ML-vePFS/protected/tangyinzhou/FastWAM/runs/libero_v2_auxhead_2cam224_1e-4/2026-05-22_03-01-47/checkpoints/weights/step_001000.pt
+resume: /workspace/tangyinzhou/FastWAM-RL/AdaWAM/runs/libero_v2_auxhead_2cam224_1e-4/2026-05-22_03-01-47/checkpoints/weights/step_001000.pt
 
 data:
   train:

@@ -110,7 +110,7 @@ bash scripts/train_libero_10_v2_pin_512_20av1.sh 8
 
 ```bash
 bash scripts/train_libero_10_v2_pin_512_20av1.sh 8 \
-  "resume=/ML-vePFS/protected/tangyinzhou/FastWAM/runs/libero_v2_auxhead_2cam224_1e-4_subtask_prompt/2026-05-22_11-48-20/checkpoints/state/step_002000" \
+  "resume=/workspace/tangyinzhou/FastWAM-RL/AdaWAM/runs/libero_v2_auxhead_2cam224_1e-4_subtask_prompt/2026-05-22_11-48-20/checkpoints/state/step_002000" \
   "max_steps=100000"
 ```
 
@@ -126,7 +126,7 @@ bash scripts/train_libero_10_v2_pin_512_20av1.sh 8 \
 
 在目录：
 
-`/ML-vePFS/protected/tangyinzhou/FastWAM/runs/libero_v2_auxhead_2cam224_1e-4_subtask_prompt/2026-05-22_11-48-20/checkpoints`
+`/workspace/tangyinzhou/FastWAM-RL/AdaWAM/runs/libero_v2_auxhead_2cam224_1e-4_subtask_prompt/2026-05-22_11-48-20/checkpoints`
 
 已确认：
 

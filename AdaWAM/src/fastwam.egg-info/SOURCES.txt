@@ -1,5 +1,4 @@
 LICENSE
-README.md
 pyproject.toml
 src/fastwam/__init__.py
 src/fastwam/runtime.py
@@ -35,6 +34,7 @@ src/fastwam/models/wan22/fastwam.py
 src/fastwam/models/wan22/fastwam_idm.py
 src/fastwam/models/wan22/fastwam_joint.py
 src/fastwam/models/wan22/mot.py
+src/fastwam/models/wan22/routing_heads.py
 src/fastwam/models/wan22/wan22.py
 src/fastwam/models/wan22/wan_video_dit.py
 src/fastwam/models/wan22/wan_video_text_encoder.py

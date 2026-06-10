@@ -4,7 +4,7 @@ set -euo pipefail
 HOST="${HOST:-0.0.0.0}"
 PORT="${PORT:-8000}"
 API_KEY="${API_KEY:-}"
-MODEL_PATH="${MODEL_PATH:-/ML-vePFS/protected/tangyinzhou/FastWAM/checkpoints/Qwen/Qwen3.5-0.8B}"
+MODEL_PATH="${MODEL_PATH:-/workspace/tangyinzhou/FastWAM-RL/AdaWAM/checkpoints/Qwen/Qwen3.5-0.8B}"
 SERVED_MODEL_NAME="${SERVED_MODEL_NAME:-Qwen3.5-0.8B}"
 DTYPE="${DTYPE:-bfloat16}"
 GPU_UTIL="${GPU_UTIL:-0.9}"

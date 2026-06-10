@@ -36,5 +36,5 @@ eval_mode: full
 
 gradient_accumulation_steps: 1
 weight_decay: 1e-2
-resume: /ML-vePFS/protected/tangyinzhou/FastWAM/checkpoints/fastwam_release/libero_uncond_2cam224.pt
+resume: /workspace/tangyinzhou/FastWAM-RL/AdaWAM/checkpoints/fastwam_release/libero_uncond_2cam224.pt
 train_aux_head_only: true

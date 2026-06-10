@@ -5,7 +5,7 @@ NPROC_PER_NODE="${1:?Usage: bash scripts/train_libero_10_v2_pin_routingheads.sh 
 BACKBONE_CKPT="${2:?Usage: bash scripts/train_libero_10_v2_pin_routingheads.sh <nproc_per_node> <backbone_weights.pt> [hydra_overrides...]}"
 shift 2
 export WANDB_API_KEY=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
-export PATH="/ML-vePFS/protected/tangyinzhou/envs/fastwam/bin:$PATH"
+export PATH="/workspace/tangyinzhou/FastWAM-RL/envs/fastwam/bin:$PATH"
 export FASTWAM_VIDEO_BACKEND="${FASTWAM_VIDEO_BACKEND:-ffmpeg}"
 
 DATASET_DIR="${LIBERO_DATASET_DIR:-./data/libero_10_v2_pin_lerobot_512_20av1}"

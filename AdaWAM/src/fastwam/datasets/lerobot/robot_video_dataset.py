@@ -16,7 +16,6 @@ from .utils.normalizer import save_dataset_stats_to_json, load_dataset_stats_fro
 from ..dataset_utils import ResizeSmallestSideAspectPreserving, CenterCrop, Normalize
 from fastwam.utils.logging_config import get_logger
 from fastwam.utils import misc, pytorch_utils
-from accelerate import PartialState
 from .prompt_utils import (
     DEFAULT_PROMPT_TEMPLATE,
     format_instruction_prompt,
@@ -25,6 +24,12 @@ logger = get_logger(__name__)
 
 
 DEFAULT_PROMPT = DEFAULT_PROMPT_TEMPLATE
+
+
+def _is_main_process() -> bool:
+    if torch.distributed.is_available() and torch.distributed.is_initialized():
+        return torch.distributed.get_rank() == 0
+    return True
 
 class RobotVideoDataset(torch.utils.data.Dataset):
     def __init__(
@@ -117,7 +122,7 @@ class RobotVideoDataset(torch.utils.data.Dataset):
             if not pretrained_norm_stats:
                 if not is_training_set:
                     raise ValueError("pretrained_norm_stats must be provided for validation/test sets since we don't want to calculate stats on them.")
-                if PartialState().is_main_process:
+                if _is_main_process():
                     logger.info("Calculating dataset stats for normalization...")
                     dataset_stats = self.lerobot_dataset.get_dataset_stats(processor)
                     work_dir = misc.get_work_dir()
@@ -131,7 +136,7 @@ class RobotVideoDataset(torch.utils.data.Dataset):
             else:
                 dataset_stats = load_dataset_stats_from_json(pretrained_norm_stats)
                 logger.info(f"Using dataset stats: {pretrained_norm_stats}")
-                if PartialState().is_main_process:
+                if _is_main_process():
                     work_dir = misc.get_work_dir()
                     save_dataset_stats_to_json(dataset_stats, os.path.join(work_dir, "dataset_stats.json"))
 

@@ -98,7 +98,7 @@ EVALUATION:
   # VLM subtask routing before each replan chunk (default disabled).
   enable_vlm_subtask_routing: false
   vlm_base_url: "http://127.0.0.1:8000/v1"
-  vlm_model_name: "/ML-vePFS/protected/tangyinzhou/FastWAM/checkpoints/Qwen/Qwen3.5-0.8B"
+  vlm_model_name: "/workspace/tangyinzhou/FastWAM-RL/AdaWAM/checkpoints/Qwen/Qwen3.5-0.8B"
   vlm_api_key: ""
   vlm_timeout_s: 30.0
   vlm_temperature: 0.0
