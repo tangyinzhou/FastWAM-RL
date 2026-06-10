@@ -1686,6 +1686,219 @@ class FastWAM(torch.nn.Module):
             out["routed_mode"] = routed_mode
         return out
 
+    def infer_action_for_training(
+        self,
+        prompt: Optional[str],
+        input_image: torch.Tensor,
+        action_horizon: int,
+        proprio: Optional[torch.Tensor] = None,
+        context: Optional[torch.Tensor] = None,
+        context_mask: Optional[torch.Tensor] = None,
+        negative_prompt: Optional[str] = None,
+        text_cfg_scale: float = 1.0,
+        num_inference_steps: int = 20,
+        sigma_shift: Optional[float] = None,
+        seed: Optional[int] = None,
+        rand_device: str = "cpu",
+        tiled: bool = False,
+        num_video_frames: Optional[int] = None,
+        use_routing: bool = False,
+        routing_override: Optional[dict[str, torch.Tensor]] = None,
+    ) -> dict[str, Any]:
+        del negative_prompt, text_cfg_scale
+        if str(getattr(self.video_expert, "video_attention_mask_mode", "")) != "first_frame_causal":
+            raise ValueError(
+                "`infer_action_for_training` requires "
+                "`video_attention_mask_mode='first_frame_causal'`."
+            )
+
+        if input_image.ndim == 3:
+            input_image = input_image.unsqueeze(0)
+        if input_image.ndim != 4 or input_image.shape[0] != 1 or input_image.shape[1] != 3:
+            raise ValueError(
+                f"`input_image` must have shape [1,3,H,W] or [3,H,W], got {tuple(input_image.shape)}"
+            )
+        _, _, height, width = input_image.shape
+        if height % 16 != 0 or width % 16 != 0:
+            raise ValueError(
+                "`input_image` must be resized before infer, expected multiples "
+                f"of 16 but got HxW=({height},{width})"
+            )
+
+        if proprio is not None:
+            if self.proprio_dim is None:
+                raise ValueError("`proprio` was provided but `proprio_dim=None` so `proprio_encoder` is disabled.")
+            if proprio.ndim == 1:
+                proprio = proprio.unsqueeze(0)
+            elif proprio.ndim == 2 and proprio.shape[0] == 1:
+                pass
+            else:
+                raise ValueError(f"`proprio` must be [D] or [1,D], got shape {tuple(proprio.shape)}")
+            if proprio.shape[1] != self.proprio_dim:
+                raise ValueError(f"`proprio` last dim must be {self.proprio_dim}, got {proprio.shape[1]}")
+            proprio = proprio.to(device=self.device, dtype=self.torch_dtype)
+
+        generator = None if seed is None else torch.Generator(device=rand_device).manual_seed(seed)
+        latents_action = torch.randn(
+            (1, action_horizon, self.action_expert.action_dim),
+            generator=generator,
+            device=rand_device,
+            dtype=torch.float32,
+        ).to(device=self.device, dtype=self.torch_dtype)
+
+        use_prompt = prompt is not None
+        use_context = context is not None or context_mask is not None
+        if use_prompt and use_context:
+            raise ValueError("`prompt` and `context/context_mask` are mutually exclusive.")
+        if not use_prompt and not use_context:
+            raise ValueError("Either `prompt` or both `context/context_mask` must be provided.")
+
+        if use_prompt:
+            context, context_mask = self.encode_prompt(prompt)
+        else:
+            if context is None or context_mask is None:
+                raise ValueError("`context` and `context_mask` must be both provided together.")
+            if context.ndim == 2:
+                context = context.unsqueeze(0)
+            if context_mask.ndim == 1:
+                context_mask = context_mask.unsqueeze(0)
+            if context.ndim != 3 or context_mask.ndim != 2:
+                raise ValueError(
+                    f"`context/context_mask` must be [B,L,D]/[B,L], got "
+                    f"{tuple(context.shape)} and {tuple(context_mask.shape)}"
+                )
+            context = context.to(device=self.device, dtype=self.torch_dtype, non_blocking=True)
+            context_mask = context_mask.to(device=self.device, dtype=torch.bool, non_blocking=True)
+
+        if proprio is not None:
+            context, context_mask = self._append_proprio_to_context(
+                context=context,
+                context_mask=context_mask,
+                proprio=proprio,
+            )
+
+        route_enabled = bool(use_routing and self.routing_heads_enabled and self.routing_heads is not None)
+
+        # Keep the expensive frozen video prefill outside autograd while preserving
+        # gradients through the action denoising loop below.
+        with torch.no_grad():
+            input_image = input_image.to(device=self.device, dtype=self.torch_dtype)
+            first_frame_latents = self._encode_input_image_latents_tensor(
+                input_image=input_image,
+                tiled=tiled,
+            )
+            fuse_flag = bool(getattr(self.video_expert, "fuse_vae_embedding_in_latents", False))
+            timestep_video = torch.zeros(
+                (first_frame_latents.shape[0],),
+                dtype=first_frame_latents.dtype,
+                device=self.device,
+            )
+            video_pre = self.video_expert.pre_dit(
+                x=first_frame_latents,
+                timestep=timestep_video,
+                context=context,
+                context_mask=context_mask,
+                action=None,
+                fuse_vae_embedding_in_latents=fuse_flag,
+            )
+            video_seq_len = int(video_pre["tokens"].shape[1])
+            attention_mask = self._build_mot_attention_mask(
+                video_seq_len=video_seq_len,
+                action_seq_len=latents_action.shape[1],
+                video_tokens_per_frame=int(video_pre["meta"]["tokens_per_frame"]),
+                device=video_pre["tokens"].device,
+            )
+            video_prefill = self.mot.prefill_video_cache(
+                video_tokens=video_pre["tokens"],
+                video_freqs=video_pre["freqs"],
+                video_t_mod=video_pre["t_mod"],
+                video_context_payload={
+                    "context": video_pre["context"],
+                    "mask": video_pre["context_mask"],
+                },
+                video_attention_mask=attention_mask[:video_seq_len, :video_seq_len],
+                return_tokens=route_enabled,
+            )
+
+        route_payload = None
+        routing_logprob = None
+        if route_enabled:
+            video_kv_cache = video_prefill["kv_cache"]
+            route_logits = self.routing_heads(
+                video_prefill["tokens"].detach(),
+                video_tokens_per_frame=int(video_pre["meta"]["tokens_per_frame"]),
+            )
+            route_payload = self._routing_logits_to_payload(route_logits)
+            if routing_override is not None:
+                route_payload.update(
+                    {
+                        key: value.reshape(-1).to(device=self.device, dtype=torch.long)
+                        for key, value in routing_override.items()
+                    }
+                )
+
+            text_label = route_payload["text_reasoning_head_pred"].reshape(-1).to(dtype=torch.long)
+            video_label = route_payload["video_reasoning_head_pred"].reshape(-1).to(dtype=torch.long)
+            text_logits = route_logits["text_reasoning_head_logits"]
+            video_logits = route_logits["video_reasoning_head_logits"]
+            if text_logits.shape[-1] == 1:
+                text_lp = torch.distributions.Bernoulli(logits=text_logits.squeeze(-1).float()).log_prob(
+                    text_label.to(dtype=torch.float32)
+                )
+            else:
+                text_lp = torch.distributions.Categorical(logits=text_logits.float()).log_prob(text_label)
+            if video_logits.shape[-1] == 1:
+                video_lp = torch.distributions.Bernoulli(logits=video_logits.squeeze(-1).float()).log_prob(
+                    video_label.to(dtype=torch.float32)
+                )
+            else:
+                video_lp = torch.distributions.Categorical(logits=video_logits.float()).log_prob(video_label)
+            routing_logprob = text_lp + video_lp
+
+            routed_mode = self._select_routed_inference_mode(route_payload)
+            if routed_mode not in {"action_only", "action_only_cached", "cached_action"}:
+                raise ValueError(
+                    "`infer_action_for_training` only supports cached action-only routing, "
+                    f"got routed mode {routed_mode!r}."
+                )
+        else:
+            video_kv_cache = video_prefill
+
+        infer_timesteps_action, infer_deltas_action = self.infer_action_scheduler.build_inference_schedule(
+            num_inference_steps=num_inference_steps,
+            device=self.device,
+            dtype=latents_action.dtype,
+            shift_override=sigma_shift,
+        )
+        for step_t_action, step_delta_action in zip(infer_timesteps_action, infer_deltas_action):
+            timestep_action = step_t_action.unsqueeze(0).to(dtype=latents_action.dtype, device=self.device)
+            action_pre = self.action_expert.pre_dit(
+                action_tokens=latents_action,
+                timestep=timestep_action,
+                context=context,
+                context_mask=context_mask,
+            )
+            action_tokens = self.mot.forward_action_with_video_cache(
+                action_tokens=action_pre["tokens"],
+                action_freqs=action_pre["freqs"],
+                action_t_mod=action_pre["t_mod"],
+                action_context_payload={
+                    "context": action_pre["context"],
+                    "mask": action_pre["context_mask"],
+                },
+                video_kv_cache=video_kv_cache,
+                attention_mask=attention_mask,
+                video_seq_len=video_seq_len,
+            )
+            pred_action = self.action_expert.post_dit(action_tokens, action_pre)
+            latents_action = self.infer_action_scheduler.step(pred_action, step_delta_action, latents_action)
+
+        out = {"action": latents_action[0]}
+        if route_payload is not None:
+            route_payload["routing_logprob"] = routing_logprob
+            out["routing"] = route_payload
+        return out
+
     @torch.no_grad()
     def infer(
         self,
